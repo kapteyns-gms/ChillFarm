@@ -31,7 +31,7 @@ const MACH = {
 const PLOTS = [8, 16, 28, 45];
 /* title, what counts, how many, coins, icon, hint */
 const GOALS = [
-  ['Plant 3 turnips', 'plant', 3, 5, 'turnip', 'Tap the soil, or any open grass'], ['Water your sprouts', 'water', 3, 5, 'can', 'Tap a plot with a blue drop'], ['Pick 3 turnips', 'h_turnip', 3, 8, 'turnip', 'Tap them once they are big'], ['Sell at the market stall', 'sold', 3, 10, 'turnip', 'Tap the striped stall'],
+  ['Plant 3 turnips', 'plant', 3, 5, 'turnip', 'Pick the turnip below, then tap the soil'], ['Water your sprouts', 'water', 3, 5, 'can', 'Tap a plot with a blue drop'], ['Pick 3 turnips', 'h_turnip', 3, 8, 'turnip', 'Tap them once they are big'], ['Sell at the market stall', 'sold', 3, 10, 'turnip', 'Tap the striped stall'],
   ['Catch your first fish', 'fish', 1, 15, 'sardine', 'Tap the stream or the sea'], ['Welcome your first neighbour', 'pals', 1, 25, 'n_cat', 'Shop, under Friends'], ['Do a neighbour a favour', 'favour', 1, 30, 'n_cat', 'Tap them to have a chat'], ['Peek inside your house', 'inside', 1, 30, 'house', 'Tap your front door'],
   ['Have a good sleep', 'slept', 1, 20, 'bed', 'Tap the bed inside your house'],
   ['Find 3 seashells', 'shells', 3, 20, 'shell', 'Take a walk along the beach'], ['Shake 3 trees', 'shaken', 3, 20, 'apple', 'Tap any tree'], ['Try on something new', 'dressed', 1, 30, 'w_flower', 'Shop, under Outfits'], ['Place something of your own', 'placed', 1, 25, 'flowers', 'Shop, under Island'], ['Catch 2 butterflies', 'bugs', 2, 25, 'bug_rosewing', 'Tap one as it flutters by'], ['Open a message in a bottle', 'bottle', 1, 40, 'bottle', 'One will wash up on the beach'], ['Take a hot air balloon trip', 'trips', 1, 60, 'dock', 'The balloon is parked near your house'], ['Get more garden plots', 'u_land', 1, 30, 'soil', 'Shop, under Upgrades'],
@@ -41,7 +41,7 @@ const GOALS = [
   ['Welcome three hens', 'm_coop', 1, 300, 'coop', 'Shop, under Machines'], ['Meet Bibi the helper', 'm_bot', 1, 350, 'bot', 'Shop, under Machines'], ['Have 6 neighbours', 'pals', 6, 400, 'n_penguin', 'Shop, under Friends'], ['Treat yourself at The Shiny Nest', 'posh', 1, 800, 'nest', 'Odette has new things every day'], ['Give your house a tower', 'house', 2, 500, 'house3', 'Shop, under House'], ['Make a best friend', 'best', 1, 500, 'n_panda', 'Five hearts with one neighbour'], ['Help build a dream', 'dreams', 1, 250, 'dr_penguin', 'Chat with a neighbour who likes you'], ['Wake the glowing cave', 'cave', 1, 500, 'cavemouth', 'Follow the old map in your book'], ['Pick 10 starfruit', 'h_starfruit', 10, 600, 'starfruit', 'Unlocks at level 8'], ['Fill the whole book', 'book', 25, 1000, 'petal', 'Some fish like the night, some the rain'],
 ];
 const KEY = 'chill-island-2';
-const fresh = f => ({ v: 2, farmer: f, coins: 20, xp: 0, plots: Object.fromEntries([-1, 0, 1].map(c => [c + ',9', { crop: null, g: 0, wet: 0 }])), inv: {}, keep: { stardust: true }, up: { land: 0, can: 0, pouch: 0, compost: 0, boots: 0 }, own: {}, mach: {}, stat: {}, goal: 0, tod: .08, sel: 'turnip', last: 'turnip', music: true, fx: true, at: Date.now(),
+const fresh = f => ({ v: 2, farmer: f, coins: 20, xp: 0, plots: Object.fromEntries([-1, 0, 1].map(c => [c + ',9', { crop: null, g: 0, wet: 0 }])), inv: {}, keep: { stardust: true }, up: { land: 0, can: 0, pouch: 0, compost: 0, boots: 0 }, own: {}, mach: {}, stat: {}, goal: 0, tod: .08, sel: '', last: 'turnip', music: true, fx: true, at: Date.now(),
   day: 0, season: null, pet: null, pets: {}, fed: 0, mail: '', met: 0, heard: -1, hat: null, fit: null, worn: {}, lands: {}, pals: {}, book: {}, size: {}, house: 0, wall: 'w_cream', walls: { w_cream: 1 }, floors: { f_stone: 1 }, store: {}, trips: { n: 0, day: 0, last: null }, nest: null, paper: 0,
   items: [{ k: 'house', x: -3.9, z: 5.85, r: 0 }, { k: 'stall', x: 3.25, z: 5.85, r: 0 }, { k: 'mailbox', x: -1.3, z: 8.45, r: 0 }, { k: 'bed', x: -2.6, z: -1.95, r: 0 }, { k: 'rug', x: .65, z: 0, r: 0 }, { k: 'plantpot', x: 3.25, z: -2.6, r: 0 }],
   floor: Object.fromEntries(['-3,6', '-3,7', '-2,7', '-1,7', '0,7', '1,7', '2,7', '2,6', '0,8'].map(k => [k, 'f_stone'])) });
@@ -467,7 +467,9 @@ function trace(e, boxes = []) {
   return { hit, sky: true };
 }
 const boxOf = o => { const [w, d] = size(o.it); o.h ||= Math.min(5.5, new THREE.Box3().setFromObject(o.g).max.y); return { x: o.it.x, z: o.it.z, w: w / 2, d: d / 2, h: KIND[o.k].flat ? .08 : o.h, o }; };
-const plotAt = h => byKey[cellOf(h.x) + ',' + cellOf(h.z)];
+/* while walking, an empty plot is just ground: planting needs a seed picked first */
+const idle = p => !S.sel && need(p) === 'plant';
+const plotAt = h => byKey[cellOf(h.x) + ',' + cellOf(h.z)], farmAt = h => { const p = plotAt(h); return p && !idle(p) ? p : undefined; };
 let mode = null, zoom = 1, pinch = 0, grab = null; const fingers = new Map();
 $('c').addEventListener('pointerdown', e => {
   Sound.init(); if (faded || (playing && flying())) return; if (!playing) { trace(e); lineup.forEach((f, i) => { screen(f.position.x, .7, f.position.z); if (Math.abs(V.x - M2.x) * innerWidth < 80 && Math.abs(V.y - M2.y) * innerHeight < 130) choose(Object.keys(FARMERS)[i]); }); return; }
@@ -477,7 +479,7 @@ $('c').addEventListener('pointerdown', e => {
   if (fishing) { mode = null; if (fishing.st === 'bite') return reel(); if (fishing.st === 'fly') return; stopFishing(); }
   const pets = [...(inside ? [] : [...hens(), ...(bot ? [bot] : [])]), ...(pet ? [pet.g] : []), me].map(c => ({ x: c.position.x, z: c.position.z, w: c.userData.box?.[0] || (c === me ? .32 : .38), d: c.userData.box?.[1] || .34, h: c.userData.box?.[2] || (c === me ? 1.5 : .9), c }));
   const wild = inside ? spotsHere().map(s => ({ x: s.x, z: s.z, w: s.w, d: s.d, h: s.h, spot: s })) : [...bubbles.map(q => ({ x: q.m.position.x, z: q.m.position.z, w: .75, d: .7, h: 2.3, bub: q })), ...spotsHere().map(s => ({ x: s.x, z: s.z, w: s.w, d: s.d, h: s.h, spot: s })), { x: mayor.m.position.x, z: mayor.m.position.z, w: .62, d: .5, h: 1.6, mayor: 1 }, ...Object.values(pals).map(q => ({ x: q.m.position.x, z: q.m.position.z, w: .5, d: .4, h: 1.9, pal: q.k })), ...flies.filter(m => m.visible).map(m => ({ x: m.position.x, z: m.position.z, w: .55, d: .5, h: 1.7, fly: m })), ...BRIDGES.filter(b => b.land && !open(b.land)).map(b => ({ x: b.sign[0], z: b.sign[1], w: .7, d: .5, h: 1.5, sign: b })), ...shells.map(s => ({ x: s.x, z: s.z, w: .55, d: .55, h: .6, shell: s })), ...TREES.map(q => ({ x: q.x, z: q.z, w: q.kind === 'palm' ? .8 : .75, d: .6, h: q.h * q.s, tree: q }))];
-  const h = trace(e, [...pets, ...wild, ...here().filter(o => !KIND[o.k].flat).map(boxOf)]), b = h.hit, p = !h.sky && !inside && plotAt(h);
+  const h = trace(e, [...pets, ...wild, ...here().filter(o => !KIND[o.k].flat).map(boxOf)]), b = h.hit, p = !h.sky && !inside && farmAt(h);
   if (b?.c && !((b.c === me || b.c === pet?.g) && p && need(p))) { if (b.c.userData.herd) { mode = null; return cuddle(b.c); } if (hens().includes(b.c)) { bump('cuddle'); hud(); } const c = b.c, v = c.position; c.userData.hop = 1; if (c === me) me.userData.wave = 1.6; if (!inside) Parts.burst(['#ff8fa6', '#ffc0d2'], v.x, 1, v.z, 7, 1.4, .09); Sound.play(c === me ? 'chirp' : c === bot ? 'tap' : 'cluck'); mode = null; return; }
   if (b?.bub) { mode = null; popBubble(b.bub); return; } if (b?.spot) { mode = null; return visit(b.spot); } if (b?.mayor) { mode = null; return meetMayor(); } if (b?.pal) { mode = null; return meet(b.pal); } if (b?.fly) { mode = null; return chase(b.fly); }
   if (b?.sign) { mode = null; const s = b.sign; queue = [{ to: [s.sign[0], s.sign[1] + .8], face: { x: s.sign[0], z: s.sign[1] }, fn: () => { tab = 'up'; openSheet('shop'); return .1; } }]; walk = null; Sound.play('tap'); return; }
@@ -504,7 +506,7 @@ $('c').addEventListener('pointermove', e => {
   if (mode === 'pan') { const k = camP.distanceTo(camT) * 2 * Math.tan(14 * PI / 180) / innerHeight, L = inside ? 4 : 27; if (Math.hypot(e.clientX - grab[0], e.clientY - grab[1]) > 6) grab[4] = 1; if (grab[4]) { deco.x = clamp(grab[2] - (e.clientX - grab[0]) * k, -L, inside ? L : 70); deco.z = clamp(grab[3] - (e.clientY - grab[1]) * k * 1.5, inside ? -L : -72, L); } return; }
   if (!mode) return; const h = trace(e); if (h.sky) return;
   if (mode === 'drag' && deco.sel) { const it = deco.sel.it, x = snapTo(h.x + grab[0]), z = snapTo(h.z + grab[1]); if (x !== it.x || z !== it.z) { it.x = x; it.z = z; moved(deco.sel); } }
-  if (mode === 'floor') paintFloor(h); if (mode === 'paint') { const p = plotAt(h); if (p) enqueue(p, true); else if (S.sel) enqueueCell(cellOf(h.x), cellOf(h.z), true); } if (mode === 'walk') walk = [h.x, h.z];
+  if (mode === 'floor') paintFloor(h); if (mode === 'paint') { const p = farmAt(h); if (p) enqueue(p, true); else if (S.sel) enqueueCell(cellOf(h.x), cellOf(h.z), true); } if (mode === 'walk') walk = [h.x, h.z];
 });
 for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (!fingers.delete(e.pointerId)) return; if (mode === 'drag') drop(); if (mode === 'pan' && !grab[4]) choose_(null); if (!fingers.size) mode = null; });
 $('c').addEventListener('wheel', e => { e.preventDefault(); zoom = clamp(zoom * (1 + e.deltaY * .001), .55, 1.6); }, { passive: false });
@@ -513,7 +515,7 @@ addEventListener('keydown', e => {
   const k = e.key.toLowerCase(); if (!playing || flying()) return; if (k === 'escape') return deco.on ? endDeco() : closeSheet(); if (sheet) return; if (/^(arrow|[wasd]$)/.test(k)) { keys[k] = 1; e.preventDefault(); } if (k === 'r' && deco.sel) $('turnB').click(); if (deco.on) return;
   if ((k === ' ' || k === 'e' || k === 'enter') && !e.target.closest('button')) {
     e.preventDefault(); Sound.init(); if (fishing) { if (fishing.st === 'bite') reel(); return; } const x = me.position.x, z = me.position.z, near = (l, f = q => q) => l.map(q => [Math.hypot(f(q).x - x, f(q).z - z), q]).sort((a, b) => a[0] - b[0])[0] || [99];
-    const p = inside ? [99] : near(plots.filter(need)), s = inside ? [99] : near(shells), q = inside ? [99] : near(TREES), o = near(here().filter(o => MACH[o.k] || KIND[o.k].keep || KIND[o.k].room), o => { const [a, b] = spin(o.it, 0, KIND[o.k].d / 2 + .5); return { x: a, z: b }; });
+    const p = inside ? [99] : near(plots.filter(p => need(p) && !idle(p))), s = inside ? [99] : near(shells), q = inside ? [99] : near(TREES), o = near(here().filter(o => MACH[o.k] || KIND[o.k].keep || KIND[o.k].room), o => { const [a, b] = spin(o.it, 0, KIND[o.k].d / 2 + .5); return { x: a, z: b }; });
     const pl = inside ? [99] : near(Object.values(pals), q => q.m.position), fx = x + Math.sin(me.rotation.y) * 2.6, fz = z + Math.cos(me.rotation.y) * 2.6;
     const sp = nearestSpot(); if (sp[0] < (sp[1]?.r || 0) + .9) visit(sp[1]); else if (!inside && Math.hypot(mayor.m.position.x - x, mayor.m.position.z - z) < 1.9) meetMayor(); else if (pl[0] < 1.8) meet(pl[1].k); else if (!inside && isWater(fx, fz)) goFish({ x: fx, z: fz }); else if (s[0] < 1.6) queue = [{ shell: s[1] }]; else if (p[0] < 1.6) enqueue(p[1]); else if (o[0] < 1.5) queue = [{ o: o[1] }]; else if (q[0] < 1.7) queue = [{ tree: q[1] }]; else if (!inside && S.sel) enqueueCell(cellOf(x), cellOf(z + .6));
   }
@@ -542,7 +544,7 @@ function enter() {
 /* ---------- saving ---------- */
 function save() { if (!S || !hasSave) return; S.at = Date.now(); S.quest = GOALS[S.goal]?.[0]; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} }
 function load(d) {
-  try { d ||= JSON.parse(localStorage.getItem(KEY)); } catch {} if (!d || d.v !== 2 || !FARMERS[d.farmer]) return false; S = { ...fresh(d.farmer), ...d }; hasSave = true; S.up = { ...fresh('fox').up, ...d.up }; { const i = GOALS.findIndex(g => g[0] === d.quest); if (i >= 0) { if (S.heard === S.goal) S.heard = i; S.goal = i; } }
+  try { d ||= JSON.parse(localStorage.getItem(KEY)); } catch {} if (!d || d.v !== 2 || !FARMERS[d.farmer]) return false; S = { ...fresh(d.farmer), ...d, sel: '' }; hasSave = true; S.up = { ...fresh('fox').up, ...d.up }; { const i = GOALS.findIndex(g => g[0] === d.quest); if (i >= 0) { if (S.heard === S.goal) S.heard = i; S.goal = i; } }
   const gone = clamp((Date.now() - S.at) / 1e3, 0, 28800); if (isPlaced('whale')) for (const k in S.plots) S.plots[k].wet = S.plots[k].crop ? 1 : 0; const ripe = () => Object.values(S.plots).filter(p => p.g >= 1).length, a = ripe(); tickFarm(gone); return gone > 60 && ripe() > a ? ripe() : true;
 }
 setInterval(() => playing && save(), 5000); addEventListener('pagehide', () => playing && save());
