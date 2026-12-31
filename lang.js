@@ -1,0 +1,48 @@
+/* Chill Farm Island: languages. The game is written in English. Every text that reaches the page is swapped here, just before it is shown. */
+const PL_ = new Map(PL_TEXT.trim().split('\n').map(l => { const i = l.indexOf(' => '); return [l.slice(0, i), l.slice(i + 4)]; }));
+let lang = 'en'; try { lang = localStorage.getItem('chill-island-lang') || ((navigator.language || '').toLowerCase().startsWith('pl') ? 'pl' : 'en'); } catch {}
+const NUM = '([\\d.,\\s]*\\d)', digits = s => +String(s).replace(/\D/g, ''), plural = (n, f) => { n = digits(n); return f[n === 1 ? 0 : n % 10 > 1 && n % 10 < 5 && (n % 100 < 10 || n % 100 > 20) ? 1 : 2]; };
+const low = s => s && s[0].toLowerCase() + s.slice(1), re = s => new RegExp('^' + s.replace(/#/g, NUM) + '$', 's'), monet = n => `${n} ${plural(n, PL_NOUN.coins)}`;
+const counted = s => { const m = /^(\+?)([\d.,\s]*\d) (.+)$/.exec(s), f = m && PL_NOUN[m[3]]; return f ? `${m[1]}${m[2]} ${plural(m[2], f)}` : null; }, list = s => s.split(', ').map(tr).join(', ');
+const RULE = [
+  ['Here are # coins\\.', (m, n) => `Proszę, ${monet(n)}.`], ['I also made you something: an? (.+)!', (m, a) => `Mam też coś dla ciebie: ${low(tr(a))}!`], ['([^.!?]+) gives you # coins\\.', (m, a, n) => `Od sąsiada ${tr(a)}: ${monet(n)}.`],
+  ['Photo of (.+)', (m, a) => `Zdjęcie: ${tr(a)}`], ['A photo of (.+) for your house\\.', (m, a) => `Zdjęcie do twojego domu. Na zdjęciu ${tr(a)}.`], ['A present from (.+)', (m, a) => `Prezent, od: ${tr(a)}`], ['Best friends with (.+)', (m, a) => `Najlepszy przyjaciel: ${tr(a)}`],
+  ['You have # stardust', (m, n) => `Gwiezdny pył: ${n}`], ['You have # in your basket\\.', (m, n) => `W koszyku masz: ${n}.`], ['You have #\\. There is a present in it for you', (m, n) => `Masz: ${n}. W zamian czeka prezent`], ['You have # so far\\. No hurry at all', (m, n) => `Na razie masz: ${n}. Bez pośpiechu`], ['You have #', (m, n) => `Masz: ${n}`], ['Also needs # wool\\. You have #', (m, a, b) => `Potrzebna też wełna: ${a}. Masz: ${b}`],
+  ['(.+), new in your book!', (m, a) => `${tr(a)}, nowy wpis w księdze!`], ['(.+), your biggest yet!', (m, a) => `${tr(a)}, twój rekord!`], ['Biggest (.+)', (m, a) => `Największa: ${a}`], ['# cm', (m, a) => `${a} cm`], ['(.+), # cm', (m, a, n) => `${tr(a)}, ${n} cm`], ['# cm, (.+)', (m, n, a) => `${n} cm, ${low(tr(a))}`],
+  ['# of # hearts', (m, a, b) => `${a} z ${b} serc`], ['# of # found\\. (.+)', (m, a, b, c) => `Znaleziono ${a} z ${b}. ${tr(c)}`], ['# of # found', (m, a, b) => `Znaleziono ${a} z ${b}`], ['Old map, # of # pieces found', (m, a, b) => `Stara mapa, znaleziono ${a} z ${b} kawałków`], ['# of # islands visited', (m, a, b) => `Odwiedzone wyspy: ${a} z ${b}`], ['# of #\\. (.+)', (m, a, b, c) => `${a} z ${b}. ${tr(c)}`], ['# of #', (m, a, b) => `${a} z ${b}`], ['Step # of #', (m, a, b) => `Krok ${a} z ${b}`],
+  ['Farm level #', (m, n) => `Poziom farmy ${n}`], ['Level #', (m, n) => `Poziom ${n}`], ['Unlocks at farm level #\\.', (m, n) => `Dostępne od poziomu ${n}.`], ['Unlocks at level #', (m, n) => `Dostępne od poziomu ${n}`], ['(.+), unlocks at level #', (m, a, n) => `${tr(a)}, od poziomu ${n}`],
+  ['New: (.+) and more\\.', (m, a) => `Nowości: ${list(a)} i nie tylko.`], ['New: (.+)\\.', (m, a) => `Nowości: ${list(a)}.`], ['the bridge to (.+)', (m, a) => `most na: ${tr(a)}`], ['Bridge to (.+)', (m, a) => `Most na: ${tr(a)}`],
+  ['(.+) is open!', (m, a) => `Otwarte: ${low(tr(a))}!`], ['(.+) has something to ask you at # hearts\\.', (m, a, n) => `${tr(a)} zdradzi ci coś, gdy serc będzie ${n}.`], ['(.+) has something to ask you at # heart\\.', (m, a) => `${tr(a)} zdradzi ci coś, gdy pojawi się serce.`], ['(.+) has a dream: (.+)', (m, a, b) => `${tr(a)} ma marzenie: ${low(tr(b))}`], ['(.+) cannot stop smiling\\.', (m, a) => `${tr(a)} uśmiecha się od ucha do ucha.`], ['Still being built\\. Have a chat with (.+)\\.', (m, a) => `Budowa trwa. Pogadaj z sąsiadem: ${tr(a)}.`],
+  ['(.+) is moving in', (m, a) => `Wprowadza się ${tr(a)}`], ['(.+) has moved in', (m, a) => `Nowy sąsiad: ${tr(a)}`], ['"(.+)", you say\\? (.+)', (m, a, b) => `„${tr(a)}”, mówisz? ${tr(b)}`], ['Day #\\.', (m, n) => `Dzień ${n}.`], ['Day #', (m, n) => `Dzień ${n}`], ['Day #\\. (.+)', (m, n, a) => `Dzień ${n}. ${tr(a)}`],
+  ['Making (.+)', (m, a) => `W przygotowaniu: ${tr(a)}`], ['Ready in about # seconds\\.', (m, n) => `Gotowe za około ${n} s.`], ['Bring # (.+)', (m, n, a) => `Przynieś ${tr(n + ' ' + a)}`], ['Kept (.+)\\.', (m, a) => `Zostaje w koszyku: ${list(a)}.`], ['Your (.+) will stay in the basket for it\\.', (m, a) => `Te plony zostaną dla niej w koszyku: ${PL_NOUN[a]?.[1] || a}.`],
+  ['(.+), #s to go', (m, a, n) => `${tr(a)}, jeszcze ${n} s`], ['\\+# lucky!', (m, n) => `+${n}, co za fart!`], ['# crops are ready to pick\\.', (m, n) => `Do zbioru: ${n} ${plural(n, PL_NOUN.crops)}.`], ['# crop is ready to pick\\.', () => 'Do zbioru: 1 plon.'], ['# coins each', (m, n) => `Po ${monet(n)}`], ['Sell for # coins', (m, n) => `Sprzedaj za ${monet(n)}`],
+  ['Music on', () => 'Muzyka: tak'], ['Sounds on', () => 'Dźwięki: tak'], ['Sounds off', () => 'Dźwięki: nie'], ['Place (.+)', (m, a) => `Postaw: ${tr(a)}`], ['Found # coins!?', (m, n) => `Znalezisko: ${monet(n)}`], ['# coins and two pieces of stardust\\.', (m, n) => `${monet(n)} i dwa okruchy gwiezdnego pyłu.`], ['(.+) and # coins\\.', (m, a, n) => `${tr(a)} i ${monet(n)}.`],
+  ['(.+) # coins and an? (.+)\\.', (m, a, n, b) => `${tr(a)} W środku: ${monet(n)} i ${low(tr(b))}.`], ['(.+[.!]) # coins\\.', (m, a, n) => `${tr(a)} W środku: ${monet(n)}.`], ['# coins', (m, n) => monet(n)], ['(\\S+) the (\\S+)', (m, a, b) => `${tr(a)}, ${tr(b)}`], ["(.+)'s cottage", (m, a) => `Domek: ${tr(a)}`], ['(.+), #', (m, a, n) => `${tr(a)}, ${n}`], ['(.+), free', (m, a) => `${tr(a)}, gratis`], ['(.+), (by day|at night|in the rain)', (m, a, b) => `${tr(a)}, ${tr(b)}`],
+].map(([a, f]) => [re(a), f]);
+const cacheTr = new Map(), lost = new Set();
+/* exact words first, then the rules, then sentence by sentence */
+const known = s => { const e = PL_.get(s); if (e !== undefined) return e; for (const [r, f] of RULE) { const m = r.exec(s); if (m) return f(...m); } };
+function find_(s) {
+  const e = PL_.get(s); if (e !== undefined) return e; const c = counted(s); if (c) return c; for (const [r, f] of RULE) { const m = r.exec(s); if (m) return f(...m); }
+  if (/[^.!?][.!]$/.test(s)) { const b = s.slice(0, -1), u = known(b); if (u !== undefined) return u + s.slice(-1); }
+  for (let i = s.length; (i = Math.max(s.lastIndexOf('. ', i - 1), s.lastIndexOf('! ', i - 1), s.lastIndexOf('? ', i - 1))) > 0;) { const a = PL_.get(s.slice(0, i + 1)); if (a !== undefined) return a + ' ' + tr(s.slice(i + 2)); }
+  for (const m of s.matchAll(/[.!?] /g)) { const a = known(s.slice(0, m.index + 1)) ?? (s[m.index] === '!' && PL_.has(s.slice(0, m.index)) ? PL_.get(s.slice(0, m.index)) + '!' : undefined); if (a !== undefined) return a + ' ' + tr(s.slice(m.index + 2)); }
+  if (/^[a-z]/.test(s)) { const u = PL_.get(s[0].toUpperCase() + s.slice(1)); if (u !== undefined) return low(u); } const n = PL_NOUN[s]; return n ? n[0] : undefined;
+}
+function tr(s) {
+  if (lang !== 'pl' || !/[A-Za-z]{2}|[A-Z]/.test(s)) return s; if (cacheTr.has(s)) return cacheTr.get(s); const a = /^\s*/.exec(s)[0], z = /\s*$/.exec(s)[0], k = s.trim(); let r = find_(k); if (r === undefined) { if (!PLSET.has(k)) lost.add(k); r = k; } r = a + r + z; if (cacheTr.size < 4000) cacheTr.set(s, r); return r;
+}
+const PLSET = new Set([...PL_.values(), 'Chill Farm Island', 'Bruno', 'English', 'Polski']);
+const skipT = n => { const p = n.parentNode; return !p || /^(SCRIPT|STYLE|I)$/.test(p.nodeName) || p.closest?.('[data-raw]'); };
+function sayText(n) { if (n.shown === n.data || skipT(n)) return; n.en = n.data; const t = tr(n.data); n.shown = t; if (t !== n.data) n.data = t; }
+function sayLabel(e) { const v = e.getAttribute('aria-label'); if (!v || e.lshown === v) return; e.len = v; const t = tr(v); e.lshown = t; if (t !== v) e.setAttribute('aria-label', t); }
+function sayAll(r) { if (r.nodeType === 3) return sayText(r); if (r.nodeType !== 1) return; if (r.hasAttribute('aria-label')) sayLabel(r); r.querySelectorAll('[aria-label]').forEach(sayLabel); const w = document.createTreeWalker(r, 4), L = []; while (w.nextNode()) L.push(w.currentNode); L.forEach(sayText); }
+new MutationObserver(l => { if (lang === 'en') return; for (const m of l) if (m.type === 'childList') m.addedNodes.forEach(sayAll); else if (m.type === 'attributes') sayLabel(m.target); else sayText(m.target); }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['aria-label'] });
+function setLang(l) {
+  lang = l; cacheTr.clear(); try { localStorage.setItem('chill-island-lang', l); } catch {} document.documentElement.lang = l;
+  const w = document.createTreeWalker(document.body, 4), L = []; while (w.nextNode()) L.push(w.currentNode); L.forEach(n => { if (n.en !== undefined && n.shown === n.data) n.data = n.en; n.shown = undefined; if (l === 'pl') sayText(n); });
+  document.querySelectorAll('[aria-label]').forEach(e => { if (e.len !== undefined && e.lshown === e.getAttribute('aria-label')) e.setAttribute('aria-label', e.len); e.lshown = undefined; if (l === 'pl') sayLabel(e); }); langMarks();
+}
+const langBtns = () => `<div class="langs" data-raw>${[['en', 'English'], ['pl', 'Polski']].map(([k, n]) => `<button data-lang="${k}" lang="${k}" aria-pressed="${lang === k}">${n}</button>`).join('')}</div>`;
+const langMarks = () => document.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === lang));
+document.documentElement.lang = lang; if (lang === 'pl') sayAll(document.body);
